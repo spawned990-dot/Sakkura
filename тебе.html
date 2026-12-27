@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sakura</title>
+<style>
+* { margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; }
+body { background: #000; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="sakura"></canvas>
+<script>
+const canvas = document.getElementById("sakura");
+const ctx = canvas.getContext("2d");
+let w, h, dpr, flowers = [], start = null;
+
+const spots = [
+  [-70,-25,19], [-125,-70,17], [-45,-105,20],
+  [35,-55,19], [95,-95,20], [125,-145,16],
+  [-95,-160,17], [-25,-205,20], [65,-225,19],
+  [15,-275,17], [-145,-125,15], [145,-195,16],
+  [-65,-280,16]
+];
+
+function setup() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  w = innerWidth;
+  h = innerHeight;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  flowers = [];
+  const s = Math.min(w / 440, h / 600, 1);
+  const cx = w / 2;
+  const bottom = h * .78;
+  spots.forEach((v, i) => {
+    flowers.push({
+      x: cx + v[0] * s,
+      y: bottom + v[1] * s,
+      r: v[2] * s,
+      delay: i * .2,
+      phase: Math.random() * 6.28
+    });
+  });
+  start = null;
+}
+
+function branch(x1, y1, x2, y2, width) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.quadraticCurveTo((x1+x2)/2 + 8, (y1+y2)/2, x2, y2);
+  ctx.strokeStyle = "#563047";
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
+function drawBranches() {
+  const s = Math.min(w / 440, h / 600, 1);
+  const cx = w / 2;
+  const bottom = h * .78;
+  branch(cx, bottom, cx - 8*s, bottom - 280*s, 4*s);
+  spots.forEach(v => {
+    branch(cx, bottom, cx + v[0]*s, bottom + v[1]*s, 1.5*s);
+  });
+}
+
+function drawFlower(f, time) {
+  const progress = Math.max(0, Math.min(1, (time - f.delay) / 1.8));
+  const appear = 1 - Math.pow(1 - progress, 3);
+  if (appear <= 0) return;
+
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.scale(appear, appear);
+  ctx.rotate(Math.sin(time * 1.2 + f.phase) * .035);
+
+  for (let i = 0; i < 5; i++) {
+    ctx.save();
+    ctx.rotate(i * Math.PI * 2 / 5 - Math.PI / 2);
+    const gradient = ctx.createLinearGradient(0, 0, 0, -f.r);
+    gradient.addColorStop(0, "#ffb8d8");
+    gradient.addColorStop(.55, "#ff83bd");
+    gradient.addColorStop(1, "#ffe0ef");
+    ctx.fillStyle = gradient;
+    ctx.shadowColor = "#ff4fa5";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.ellipse(0, -f.r * .48, f.r * .34, f.r * .58, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#fff0a8";
+  ctx.beginPath();
+  ctx.arc(0, 0, f.r * .13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function animate(now) {
+  if (!start) start = now;
+  const time = (now - start) / 1000;
+  ctx.clearRect(0, 0, w, h);
+  drawBranches();
+  flowers.forEach(f => drawFlower(f, time));
+  requestAnimationFrame(animate);
+}
+
+setup();
+addEventListener("resize", setup);
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
